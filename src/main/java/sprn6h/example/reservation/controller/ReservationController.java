@@ -3,37 +3,82 @@ package sprn6h.example.reservation.controller;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import sprn6h.example.reservation.repository.Reservation;
 import sprn6h.example.reservation.service.ReservationService;
-
 import java.util.List;
+import java.util.NoSuchElementException;
 
 
 @RestController
+@RequestMapping("/reservation")
 public class ReservationController {
 
     private static final Logger log = LoggerFactory.getLogger(ReservationController.class);
 
     private final ReservationService reservationService;
 
+    @Autowired
     public ReservationController(ReservationService reservationService) {
         this.reservationService = reservationService;
     }
 
     @GetMapping("/{id}")
-    public Reservation getReservationByeId(@PathVariable("id") Long id) {
-        log.info("вызван метод getReservationByeId, id ="+id); // логирование
-        return reservationService.getReservationById(id);
+    public ResponseEntity<Reservation> getReservationByeId(@PathVariable("id") Long id) {
+        try {
+            log.info("вызван метод getReservationByeId, id =" + id); // логирование
+            return ResponseEntity.status(HttpStatus.OK).body(reservationService.getReservationById(id));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(404).build();
+            // return reservationService.getReservationById(id);
+        }
     }
 
     @GetMapping()
-    public List<Reservation> getAllReservations() {
+    public ResponseEntity<List<Reservation>> getAllReservations() {
         log.info("вызван метод getAllReservations"); // логирование
-        return reservationService.findAllReservations();
+        return ResponseEntity.ok(reservationService.findAllReservations());
+        // return reservationService.findAllReservations();
     }
 
+    @PostMapping()
+    public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservationToCreate) {
+        log.info("вызван метод createReservation");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header("test-header", "123")
+                .body(reservationService.createReservation(reservationToCreate));
+        //  return reservationService.createReservation(reservationToCreate);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Reservation> updateReservation(@PathVariable("id") Long id,
+                                                         @RequestBody Reservation reservationToUpdate) {
+        log.info("вызван метод updateReservation для id={}, reservatoinToUpdate={}",
+                id, reservationToUpdate);
+        var updated = reservationService.updateReservation(id, reservationToUpdate);
+        return ResponseEntity.ok(updated);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteReservation(@PathVariable("id") Long id) {
+        log.info("вызван метод deleteReservation для id={}", id);
+        try {
+            reservationService.deleteReservation(id);
+            return ResponseEntity.ok().build();
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(404).build();
+        }
+
+    }
+
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<Reservation> approveReservation(@PathVariable("id") Long id) {
+        log.info("вызван метод approveReservation для id={}", id);
+        Reservation reservation = reservationService.approveReservation(id);
+        return ResponseEntity.ok(reservation);
+    }
 
 }
