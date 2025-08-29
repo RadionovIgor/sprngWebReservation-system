@@ -1,4 +1,31 @@
-###
+### ПОКАЗАТЬ ВСЕ БРОНИРОВАНИЯ
 GET http://localhost:8080/reservation
-###
+
+### ПОКАЗАТЬ БРОНИРОВАНИЕ ПОД ID=..
 GET http://localhost:8080/reservation/1
+
+### СОЗДАТЬ НОВОЕ БРОНИРОВАНИЕ
+POST http://localhost:8080/reservation
+Content-Type: application/json
+{
+   "userId":7,
+   "roomId":9,
+   "startDate":"2025-03-08",
+   "endDate":"2025-03-20"
+}
+
+### ПОДТВЕРДИТЬ БРОНИРОВАНИЕ С ID=.. , ПОМЕНЯТЬ НА STATUS=APPROVED
+POST http://localhost:8080/reservation/24/approve
+
+### ОТМЕНИТЬ БРОНИРОВАНИЕ С ID=..
+DELETE http://localhost:8080/reservation/31
+
+### ОБНОВИТЬ БРОНИРОВАНИЕ С ID=..
+PUT http://localhost:8080/reservation/24
+Content-Type: application/json
+{
+   "userId":55,
+   "roomId":66,
+   "startDate":"2025-03-06",
+   "endDate":"2025-03-16"
+}
