@@ -1,8 +1,10 @@
-### ПОКАЗАТЬ ВСЕ БРОНИРОВАНИЯ
-GET http://localhost:8080/reservation
+
+
+### ПОКАЗАТЬ ВСЕ БРОНИРОВАНИЯ С roomId=21, userId=1, pageSize=3 (3 записи на странице), pageNumber=0 (первая страница)
+GET http://localhost:8080/reservation?roomId=21&userId=1&pageSize=3&pageNumber=0
 
 ### ПОКАЗАТЬ БРОНИРОВАНИЕ ПОД ID=..
-GET http://localhost:8080/reservation/1
+GET http://localhost:8080/reservation/21
 
 ### СОЗДАТЬ НОВОЕ БРОНИРОВАНИЕ
 POST http://localhost:8080/reservation
@@ -29,3 +31,4 @@ Content-Type: application/json
    "startDate":"2025-03-06",
    "endDate":"2025-03-16"
 }
+

@@ -1,6 +1,7 @@
 package sprn6h.example.reservation.controller;
 
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sprn6h.example.reservation.repository.Reservation;
+import sprn6h.example.reservation.service.ReservationSearchFilter;
 import sprn6h.example.reservation.service.ReservationService;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -38,14 +40,23 @@ public class ReservationController {
     }
 
     @GetMapping()
-    public ResponseEntity<List<Reservation>> getAllReservations() {
+    public ResponseEntity<List<Reservation>> getAllReservations(
+
+            @RequestParam(name="roomId",required = false) Long roomId,
+            @RequestParam(name="userId",required = false) Long userId,
+            @RequestParam("pageSize") Integer pageSize,
+            @RequestParam("pageNumber") Integer pageNumber
+    ) {
+        ReservationSearchFilter filter=new ReservationSearchFilter(
+            roomId, userId, pageSize, pageNumber);
+
         log.info("вызван метод getAllReservations"); // логирование
-        return ResponseEntity.ok(reservationService.findAllReservations());
+        return ResponseEntity.ok(reservationService.searchAllByFilter(filter));
         // return reservationService.findAllReservations();
     }
 
     @PostMapping()
-    public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservationToCreate) {
+    public ResponseEntity<Reservation> createReservation(@RequestBody @Valid Reservation reservationToCreate) {
         log.info("вызван метод createReservation");
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header("test-header", "123")
@@ -55,7 +66,7 @@ public class ReservationController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Reservation> updateReservation(@PathVariable("id") Long id,
-                                                         @RequestBody Reservation reservationToUpdate) {
+                                                         @RequestBody @Valid Reservation reservationToUpdate) {
         log.info("вызван метод updateReservation для id={}, reservatoinToUpdate={}",
                 id, reservationToUpdate);
         var updated = reservationService.updateReservation(id, reservationToUpdate);

@@ -5,10 +5,12 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Service;
 import sprn6h.example.reservation.controller.ReservationController;
 import sprn6h.example.reservation.repository.Reservation;
-import sprn6h.example.reservation.repository.ReservationEntity;
+import sprn6h.example.reservation.repository.entity.ReservationEntity;
 import sprn6h.example.reservation.repository.ReservationRepository;
 import sprn6h.example.reservation.repository.ReservationStatus;
 
@@ -39,20 +41,34 @@ public class ReservationService {
         return toDomainReservation(reservationEntity);
     }
 
-    public List<Reservation> findAllReservations() {
+    public List<Reservation> searchAllByFilter(ReservationSearchFilter filter) {
 
-        List<ReservationEntity> allEntities = repository.findAll();
+        int pageSize = filter.pageSize() != null ? filter.pageSize() : 10;
+        int pageNumber = filter.pageNumber() != null ? filter.pageNumber() : 0;
+
+        Pageable pageable=Pageable.ofSize(pageSize).withPage(pageNumber);
+
+        List<ReservationEntity> allEntities = repository.searchAllByFilter(
+                filter.roomId(),
+                filter.userId(),
+                pageable
+        );
         return allEntities.stream()
                 .map(it -> toDomainReservation(it))
                 .toList();
     }
 
+
     public Reservation createReservation(Reservation reservationToCreate) {
-        if (reservationToCreate.id() != null) {
-            throw new IllegalArgumentException("Id should be empty");
-        }
+//      проверяется валидациейв классе обьекта @Null
+//        if (reservationToCreate.id() != null) {
+//            throw new IllegalArgumentException("Id should be empty");
+//        }
         if (reservationToCreate.status() != null) {
             throw new IllegalArgumentException("Status should be empty");
+        }
+        if (!reservationToCreate.startDate().isAfter(reservationToCreate.endDate())) {
+            throw new IllegalArgumentException("Start date should be earlier on 1 day then end date");
         }
         var entityToSave = new ReservationEntity(
                 null,
@@ -77,6 +93,9 @@ public class ReservationService {
         if (reservationEntity.getStatus() != ReservationStatus.PENDING) {
             throw new IllegalStateException("Не может быть изменен статус=" + reservationEntity.getStatus());
         }
+        if (!reservationToUpdate.startDate().isAfter(reservationToUpdate.endDate())) {
+            throw new IllegalArgumentException("Start date should be earlier on 1 day then end date");
+        }
         ReservationEntity updatedReservation = new ReservationEntity(
                 reservationEntity.getId(),
                 reservationToUpdate.userId(),
@@ -93,8 +112,18 @@ public class ReservationService {
         if (!repository.existsById(id)) {
             throw new EntityNotFoundException("Not found reservation by id = " + id);
         }
-        repository.setStatus(id,ReservationStatus.CANCELLED);
-        log.info("Бранирование с id={} успешно CANCELLED",id);
+
+        var reservation =repository.findById(id).orElseThrow(()->new EntityNotFoundException("Not found reservation by id = " + id));
+
+        if (reservation.getStatus().equals(ReservationStatus.APPROVED)){
+            throw new IllegalStateException("Cannot cancel approved reservation");
+        }
+        if (reservation.getStatus().equals(ReservationStatus.CANCELLED)){
+            throw new IllegalStateException("Cannot cancel the reservation");
+        }
+
+        repository.setStatus(id, ReservationStatus.CANCELLED);
+        log.info("Бранирование с id={} успешно CANCELLED", id);
 
     }
 
@@ -148,4 +177,5 @@ public class ReservationService {
                 reservationEntity.getStatus()
         );
     }
+
 }

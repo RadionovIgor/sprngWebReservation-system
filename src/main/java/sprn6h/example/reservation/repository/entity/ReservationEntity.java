@@ -1,6 +1,7 @@
-package sprn6h.example.reservation.repository;
+package sprn6h.example.reservation.repository.entity;
 
 import jakarta.persistence.*;
+import sprn6h.example.reservation.repository.ReservationStatus;
 
 import java.time.LocalDate;
 
